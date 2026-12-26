@@ -47,6 +47,7 @@ export default function PaymentModal({
     const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
 
     // Calculate discount: 1000 points = 10 Baht
+    // `total` ที่ส่งเข้ามาหักส่วนลดแต้มแล้ว (app/sale/page.tsx) ค่านี้ใช้แสดงผลเท่านั้น ห้ามหักซ้ำ
     const discountFromPoints = Math.floor(pointsRedeemed / 1000) * 10;
 
     // Calculate Coupon Discount
@@ -64,7 +65,7 @@ export default function PaymentModal({
         }
     }
 
-    const finalTotal = Number(Math.max(0, total - discountFromPoints - couponDiscount).toFixed(2));
+    const finalTotal = Number(Math.max(0, total - couponDiscount).toFixed(2));
 
     const handleApplyCoupon = async () => {
         if (!couponCode) return;
@@ -149,7 +150,7 @@ export default function PaymentModal({
                             ยอดชำระสุทธิ
                         </h3>
                         <h2 className="text-4xl font-bold">฿{finalTotal.toLocaleString()}</h2>
-                        {(discountFromPoints > 0 || couponDiscount > 0) && (
+                        {couponDiscount > 0 && (
                             <p className="text-indigo-200 text-xs mt-1 line-through opacity-60">
                                 ฿{total.toLocaleString()}
                             </p>
