@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { getCustomers } from "@/lib/api/customers";
-import { getSales } from "@/lib/api/sales";
+import { getAllSales } from "@/lib/api/sales";
 import {
     PointsHeader,
     PointsFilter,
@@ -20,11 +20,11 @@ export default function AdminPointsHistoryPage() {
         const fetchHistory = async () => {
             try {
                 const [salesRes, customersRes] = await Promise.all([
-                    getSales({ status: "completed", limit: 1000 }),
+                    getAllSales({ status: "completed" }),
                     getCustomers({ limit: 1000 })
                 ]);
 
-                const sales = salesRes.data || [];
+                const sales = salesRes;
                 const customers = customersRes.data || [];
                 const customerMap = new Map(customers.map((c: any) => [c.id, c]));
 

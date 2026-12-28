@@ -17,8 +17,9 @@ export async function getSales(params?: {
     if (params?.search) queryParams.append('search', params.search);
     if (params?.startDate) queryParams.append('startDate', params.startDate);
     if (params?.endDate) queryParams.append('endDate', params.endDate);
-    if (params?.page) queryParams.append('page', params.page.toString());
     if (params?.limit) queryParams.append('limit', params.limit.toString());
+    // backend แบ่งหน้าด้วย offset เท่านั้น (page ถูกตัดทิ้ง) เดิมทุกหน้าจึงได้หน้าแรก
+    if (params?.page && params.page > 1) queryParams.append('offset', ((params.page - 1) * (params.limit || 20)).toString());
     if (params?.customerId) queryParams.append('customerId', params.customerId.toString());
 
     const queryString = queryParams.toString();
@@ -34,6 +35,18 @@ export async function getSales(params?: {
     });
     if (!res.ok) return { data: [], total: 0, limit: 10, offset: 0, nextPage: null };
     return res.json();
+}
+
+// ดึงบิลทุกใบที่ตรงเงื่อนไข ทีละ 1000 ใบ (backend ให้มากสุดครั้งละ 1000)
+// shortcut: โหลดทุกบิลมาคิดในเบราว์เซอร์ ถ้าบิลถึงหลายหมื่นใบให้ย้ายไปคิดผลรวมใน SQL
+type SaleRow = Awaited<ReturnType<typeof getSales>>['data'][number];
+export async function getAllSales(params?: { status?: string }): Promise<SaleRow[]> {
+    const all: SaleRow[] = [];
+    for (let page = 1; ; page++) {
+        const res = await getSales({ ...params, page, limit: 1000 });
+        all.push(...res.data);
+        if (res.nextPage === null || res.data.length === 0) return all;
+    }
 }
 
 export async function getSalesByCustomer(customerId: number): Promise<{ data: any[], total: number }> {

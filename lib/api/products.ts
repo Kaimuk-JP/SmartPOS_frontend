@@ -120,6 +120,16 @@ export async function setMainProductImage(productId: number, imageId: number) {
     return res.json();
 }
 
+// ดึงสินค้าทุกตัว ทีละ 1000 (backend ให้มากสุดครั้งละ 1000) ใช้ในรายงานที่ต้องครบทุกตัว
+export async function getAllProducts(): Promise<Product[]> {
+    const all: Product[] = [];
+    for (let offset = 0; ; offset += 1000) {
+        const res = await getProducts({ limit: 1000, offset });
+        all.push(...res.data);
+        if (res.nextPage === null || res.data.length === 0) return all;
+    }
+}
+
 export async function addProductStock(id: number, qty: number) {
     const headers = getHeaders();
     const res = await fetch(`${BASE_URL}/products/${id}/stock`, {

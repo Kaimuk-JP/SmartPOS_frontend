@@ -13,7 +13,7 @@ export default function SummaryCards({ data }: SummaryCardsProps) {
         <div className="space-y-4">
             <h2 className="text-xl font-bold text-slate-700 flex items-center gap-2">
                 <span className="bg-slate-200 p-1.5 rounded-lg text-slate-600"><Trophy className="w-5 h-5" /></span>
-                สรุปยอดขายรวม
+                สรุปยอดขายช่วงที่เลือก (เดือน/ปีเดียวกับกราฟ)
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-md border border-white/20 overflow-hidden transform transition-transform">

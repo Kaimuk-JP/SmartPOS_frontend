@@ -185,7 +185,10 @@ export default function SalePage() {
 
     // Derived State
     const filteredProducts = useMemo(() => {
-        return (searchResults ?? products).filter((p) => {
+        // รวมผลจาก server (เจอสินค้าที่ไม่ได้โหลดไว้) กับรายการที่โหลดไว้ (ผลจาก server จำกัด 100 ตัว คำค้นสั้นๆ จึงไม่หายไป)
+        const hitIds = new Set(searchResults?.map((p) => p.id));
+        const pool = searchResults ? [...searchResults, ...products.filter((p) => !hitIds.has(p.id))] : products;
+        return pool.filter((p) => {
             const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || (p.barcode && p.barcode.includes(search));
             const matchesCategory =
                 activeCategory === "ทั้งหมด" ||
