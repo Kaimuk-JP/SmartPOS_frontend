@@ -1,5 +1,13 @@
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
+// ส่ง Bearer token ด้วย เพราะ cookie เป็น SameSite=Lax จึงไม่ถูกส่งเมื่อหน้าเว็บกับ API อยู่คนละโดเมน
+function getHeaders() {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+    const headers: any = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    return headers;
+}
+
 export interface StaffLog {
     id: number;
     staff_id: number;
@@ -25,6 +33,7 @@ export const getStaffLogs = async (params: {
     if (params.action) queryParams.append('action', params.action);
 
     const res = await fetch(`${BASE_URL}/staff-logs?${queryParams.toString()}`, {
+        headers: getHeaders(),
         credentials: 'include'
     });
 

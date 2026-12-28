@@ -1,5 +1,13 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
+// ส่ง Bearer token ด้วย เพราะ cookie เป็น SameSite=Lax จึงไม่ถูกส่งเมื่อหน้าเว็บกับ API อยู่คนละโดเมน
+function getHeaders() {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+    const headers: any = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    return headers;
+}
+
 export interface Staff {
     id: number;
     username: string;
@@ -11,6 +19,7 @@ export interface Staff {
 
 export async function getStaffs(): Promise<any> {
     const res = await fetch(`${API_URL}/staff`, {
+        headers: getHeaders(),
         credentials: 'include'
     });
     if (!res.ok) throw new Error('ดึงบุคลากรไม่สำเร็จ');
@@ -20,7 +29,7 @@ export async function getStaffs(): Promise<any> {
 export async function createStaff(data: any) {
     const res = await fetch(`${API_URL}/staff`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getHeaders(),
         credentials: 'include',
         body: JSON.stringify(data),
     });
@@ -34,7 +43,7 @@ export async function createStaff(data: any) {
 export async function updateStaff(id: number, data: any) {
     const res = await fetch(`${API_URL}/staff/${id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getHeaders(),
         credentials: 'include',
         body: JSON.stringify(data),
     });
@@ -48,6 +57,7 @@ export async function updateStaff(id: number, data: any) {
 export async function deleteStaff(id: number) {
     const res = await fetch(`${API_URL}/staff/${id}`, {
         method: 'DELETE',
+        headers: getHeaders(),
         credentials: 'include',
     });
     if (!res.ok) throw new Error('ลบบุคลากรไม่สำเร็จ');
