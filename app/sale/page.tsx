@@ -15,6 +15,7 @@ import CustomerSelectModal from "@/components/sale/CustomerSelectModal";
 
 // Types
 import { Product } from "@/lib/types";
+import { useDebounce } from "@/hooks/useDebounce";
 import { getProducts } from "@/lib/api/products";
 import { getSales, createSale, updateSale } from "@/lib/api/sales";
 import { Category, getCategories } from "@/lib/api/categories";
@@ -29,6 +30,8 @@ export default function SalePage() {
     const [activePromotions, setActivePromotions] = useState<any[]>([]);
     const [promotionProductsMap, setPromotionProductsMap] = useState<Record<number, number[]>>({});
     const [search, setSearch] = useState("");
+    const debouncedSearch = useDebounce(search, 300);
+    const [searchHits, setSearchHits] = useState<{ query: string; data: Product[] } | null>(null);
     const [activeCategory, setActiveCategory] = useState("ทั้งหมด");
     const [cart, setCart] = useState<any[]>([]);
     const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
@@ -169,16 +172,27 @@ export default function SalePage() {
         setBillToPrint(bill);
     };
 
+    // ร้านมีสินค้าเกิน 1000 ชิ้นที่โหลดไว้ตอนเปิดหน้า เวลาค้นหาจึงถามจาก server ด้วย ไม่งั้นสินค้าที่เหลือหาไม่เจอ
+    // shortcut: เลือกหมวดโดยไม่พิมพ์ค้นหาจะเห็นแค่ 1000 ชิ้นแรก ถ้าร้านใช้หมวดเลือกสินค้าเป็นหลักให้ส่ง categoryId ไป server ด้วย
+    useEffect(() => {
+        if (!debouncedSearch) return;
+        getProducts({ search: debouncedSearch, limit: 100 })
+            .then((res) => setSearchHits({ query: debouncedSearch, data: res.data || [] }))
+            .catch(() => { /* ค้นใน server ไม่ได้ก็ยังใช้รายการที่โหลดไว้ */ });
+    }, [debouncedSearch]);
+    // ใช้ผลจาก server เฉพาะเมื่อตรงกับคำที่ค้นอยู่ ผลเก่าที่มาช้าจึงไม่ทับ
+    const searchResults = search && searchHits?.query === debouncedSearch ? searchHits.data : null;
+
     // Derived State
     const filteredProducts = useMemo(() => {
-        return products.filter((p) => {
+        return (searchResults ?? products).filter((p) => {
             const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || (p.barcode && p.barcode.includes(search));
             const matchesCategory =
                 activeCategory === "ทั้งหมด" ||
                 (typeof p.category === "object" ? p.category?.name : p.category) === activeCategory;
             return matchesSearch && matchesCategory;
         });
-    }, [search, activeCategory, products]);
+    }, [search, activeCategory, products, searchResults]);
 
     // Helper: Find best promotion for a product
     const getBestPromotionForProduct = (productId: number) => {

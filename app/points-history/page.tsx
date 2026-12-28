@@ -35,7 +35,7 @@ export default function PointsHistoryPage() {
                     .filter((s: any) => s.customerId) // Only sales with members earn points
                     .map((s: any) => {
                         const customer = customerMap.get(s.customerId) || { name: 'Unknown', phone: '-' };
-                        const earned = Math.floor(Number(s.total) / 10);
+                        const earned = Math.floor(Number(s.total) / 100); // กฎร้าน: 100 บาท = 1 แต้ม
 
                         return {
                             id: s.id,
