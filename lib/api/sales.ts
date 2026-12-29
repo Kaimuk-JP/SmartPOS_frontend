@@ -128,9 +128,7 @@ export async function getProductSalesStats(params?: {
         credentials: 'include',
         headers
     });
-    if (!res.ok) {
-        return { data: [], total: 0, limit: 50, offset: 0, nextPage: null };
-    }
+    if (!res.ok) throw new Error('โหลดยอดขายรายสินค้าไม่สำเร็จ');
     return res.json();
 }
 
@@ -148,7 +146,8 @@ export async function createSale(data: any) {
     });
     if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || 'สร้างขายไม่สำเร็จ');
+        // code เช่น TOTAL_MISMATCH ให้หน้าขายรู้ว่าต้องโหลดราคาใหม่
+        throw Object.assign(new Error(err.message || 'สร้างขายไม่สำเร็จ'), { code: err.code });
     }
     return res.json();
 }

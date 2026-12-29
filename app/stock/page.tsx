@@ -50,7 +50,7 @@ export default function StockPage() {
                 getProducts({ limit: 1, stockStatus: 'out_of_stock' }),
                 getProducts({ limit: 1, stockStatus: 'in_stock' }),
                 getProducts({ limit: 1, stockStatus: 'low_stock' }),
-                getAllStockTransactions()
+                getAllStockTransactions().catch(() => null)   // แท็บประวัติแจ้ง error เองตอนเปิด
             ]);
 
             setTabCounts({

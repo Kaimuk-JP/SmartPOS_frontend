@@ -151,6 +151,6 @@ export async function getAllStockTransactions() {
         headers,
         credentials: 'include'
     });
-    if (!res.ok) return [];
+    if (!res.ok) throw new Error('โหลดประวัติสต็อกไม่สำเร็จ');
     return res.json();
 }

@@ -12,6 +12,7 @@ export interface Promotion {
     discount_type?: 'percentage' | 'fixed_amount';
     discount_value?: number;
     created_at?: string;
+    product_ids?: number[];   // มีเฉพาะจาก /promotions/active
 }
 
 export async function getPromotions(params?: {
@@ -107,18 +108,4 @@ export async function setPromotionProducts(promotionId: number, productIds: numb
     if (!res.ok) throw new Error('อัปเดตสินค้าโปรโมชั่นไม่สำเร็จ');
 }
 
-export interface ProductPromotion {
-    id: number;
-    title: string;
-    description?: string;
-    discount_type: 'percentage' | 'fixed_amount';
-    discount_value: number;
-    start_date?: string;
-    end_date?: string;
-}
 
-export async function getPromotionsByProduct(productId: number): Promise<ProductPromotion[]> {
-    const res = await fetch(`${BASE_URL}/promotions/by-product/${productId}`);
-    if (!res.ok) throw new Error('ดึงโปรโมชั่นสินค้าไม่สำเร็จ');
-    return res.json();
-}

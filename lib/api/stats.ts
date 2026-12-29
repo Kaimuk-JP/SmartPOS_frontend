@@ -3,11 +3,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 export interface DashboardStats {
     customerCount: number;
     promoCount: number;
-    totalSales: number;
-    totalCost: number;
-    totalProfit: number;
     couponCount: number;
-    recentActivities: any[];
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {

@@ -21,7 +21,7 @@ import { getSales, createSale } from "@/lib/api/sales";
 import { Category, getCategories } from "@/lib/api/categories";
 import { getHeldBills, createHeldBill, deleteHeldBill } from "@/lib/api/held-bills";
 import { getCart, updateCart, clearCart as clearRemoteCart } from "@/lib/api/cart";
-import { getActivePromotions, getPromotionProducts } from "@/lib/api/promotions";
+import { getActivePromotions } from "@/lib/api/promotions";
 
 export default function SalePage() {
     // State
@@ -87,28 +87,27 @@ export default function SalePage() {
         };
     };
 
+    // สินค้าและโปรโมชันที่ใช้อยู่ตอนนี้ (โหลดตอนเปิดหน้า และโหลดใหม่เมื่อเซิร์ฟเวอร์บอกว่ายอดไม่ตรง)
+    const loadCatalog = async () => {
+        const [pDataRaw, promoData] = await Promise.all([
+            getProducts({ limit: 1000 }),
+            getActivePromotions().catch(() => [])
+        ]);
+        const pData = pDataRaw.data || [];
+        const map: Record<number, number[]> = Object.fromEntries(promoData.map((p) => [p.id, p.product_ids ?? []]));
+        setProducts(pData);
+        setActivePromotions(promoData);
+        setPromotionProductsMap(map);
+        return { pData, promoData, map };
+    };
+
     // Fetch Initial Data
     useEffect(() => {
         const loadInitialData = async () => {
             try {
                 // Products and Categories are essential
-                const [pDataRaw, cData, promoData] = await Promise.all([
-                    getProducts({ limit: 1000 }), // Fetch more for POS but still structured
-                    getCategories(),
-                    getActivePromotions().catch(() => [])
-                ]);
-                const pData = pDataRaw.data || [];
-                setProducts(pData);
+                const [{ pData, promoData, map }, cData] = await Promise.all([loadCatalog(), getCategories()]);
                 setCategories(cData);
-                setActivePromotions(promoData);
-
-                // Fetch products for each active promotion
-                const map: Record<number, number[]> = {};
-                await Promise.all(promoData.map(async (p: any) => {
-                    const productIds = await getPromotionProducts(p.id).catch(() => []);
-                    map[p.id] = productIds;
-                }));
-                setPromotionProductsMap(map);
 
                 // Sales, Held Bills, and Cart can fail gracefully
                 try {
@@ -133,7 +132,7 @@ export default function SalePage() {
                             { name: item.products?.name, price: item.products?.price, image: item.products?.image_url },
                             pData, promoData, map
                         )));
-                        setSelectedCustomer(remoteCart.customer_id ? { id: remoteCart.customer_id } : null);
+                        setSelectedCustomer(remoteCart.customers ?? null);
                     } else {
                         const savedCart = localStorage.getItem('pos_cart');
                         const savedCustomer = localStorage.getItem('pos_customer');
@@ -442,6 +441,17 @@ export default function SalePage() {
 
         } catch (error: any) {
             console.error("Payment failed:", error);
+            if (error?.code === 'TOTAL_MISMATCH') {
+                // ราคาหรือโปรเปลี่ยนหลังเปิดหน้านี้ (เช่นโปรหมดเวลา): โหลดใหม่แล้วคิดตะกร้าใหม่ ไม่ต้องรีเฟรชหน้า
+                try {
+                    const { pData, promoData, map } = await loadCatalog();
+                    setCart(cart.map((item) => buildCartLine(item.id, item.qty, item, pData, promoData, map)));
+                    toast.error("ราคาหรือโปรโมชันเปลี่ยนแล้ว ตรวจยอดใหม่แล้วกดชำระอีกครั้ง");
+                    return;
+                } catch (reloadError) {
+                    console.error("Reload catalog failed:", reloadError);
+                }
+            }
             // เซิร์ฟเวอร์บอกเหตุผล เช่น ยอดไม่ตรงกับราคาในระบบ แต้มไม่พอ คูปองใช้ไม่ได้
             toast.error(error?.message ? `บันทึกการขายล้มเหลว: ${error.message}` : "บันทึกการขายล้มเหลว");
         }
@@ -495,7 +505,7 @@ export default function SalePage() {
             { name: item.product_name, price: item.price },
             products, activePromotions, promotionProductsMap
         )));
-        setSelectedCustomer(bill.customer_id ? { id: bill.customer_id } : null);
+        setSelectedCustomer(bill.customers ?? null);   // ต้องมีชื่อและแต้ม ไม่งั้นใช้แต้มกับบิลนี้ไม่ได้
 
         // Remove from held bills
         await deleteHeldBill(bill.id);
