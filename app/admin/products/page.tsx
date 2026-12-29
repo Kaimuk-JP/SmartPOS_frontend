@@ -112,11 +112,13 @@ export default function AdminProductsPage() {
         e.preventDefault();
         setSaving(true);
         try {
+            const stock = parseInt(formData.stock);
             const payload = {
                 name: formData.name,
                 price: parseFloat(formData.price),
                 cost: parseFloat(formData.cost),
-                stock: parseInt(formData.stock),
+                // ตอนแก้ ส่งสต็อกเฉพาะเมื่อแก้ช่องนี้จริง ไม่งั้นจะทับยอดที่ขายไประหว่างเปิดฟอร์มค้างไว้
+                stock: !editingProduct || stock !== editingProduct.stock ? stock : undefined,
                 categoryId: parseInt(formData.categoryId),
                 barcode: formData.barcode,
                 imageUrl: formData.imageUrl

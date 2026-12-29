@@ -76,8 +76,9 @@ export default function AdminStaffModal({
                             <input
                                 type="password"
                                 required={!editingStaff}
+                                minLength={8}
                                 className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900"
-                                placeholder="รหัสผ่านอย่างน้อย 6 ตัว"
+                                placeholder="รหัสผ่านอย่างน้อย 8 ตัว"
                                 value={formData.password}
                                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                             />

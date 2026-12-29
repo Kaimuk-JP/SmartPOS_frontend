@@ -2,6 +2,7 @@
 import { Package, Calendar as CalendarIcon, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, useEffect } from "react";
 import { getProductSalesStats } from "@/lib/api/sales";
+import toast from "react-hot-toast";
 
 interface ProductStat {
     id: number;
@@ -42,6 +43,7 @@ export default function ProductDetails() {
             setTotal(result.total || 0);
         } catch (error) {
             console.error("Failed to fetch product stats", error);
+            toast.error("โหลดยอดขายรายสินค้าไม่สำเร็จ");
             setProducts([]);
             setTotal(0);
         } finally {
