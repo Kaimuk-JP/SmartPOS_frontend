@@ -112,11 +112,13 @@ export default function ProductModal({ show, product, categories, onClose, onSav
             return;
         }
 
+        const stock = Number(formData.stock || 0);
         const payload: Partial<Product> = {
             ...formData,
             cost: Number(formData.cost),
             price: Number(formData.price),
-            stock: Number(formData.stock || 0),
+            // ตอนแก้ ส่งสต็อกเฉพาะเมื่อแก้ช่องนี้จริง ไม่งั้นจะทับยอดที่ขายไประหว่างเปิดฟอร์มค้างไว้
+            stock: !product || stock !== Number(product.stock) ? stock : undefined,
             categoryId: Number(formData.categoryId)
         };
 

@@ -114,9 +114,10 @@ export default function PaymentModal({
     }, [show]);
 
     useEffect(() => {
-        if (show && paymentMethod === "scan") {
+        // ไม่มีเลขพร้อมเพย์ของร้านก็ไม่สร้าง QR (เดิมใช้เลขสำรองของคนอื่น เงินลูกค้าจะเข้าผิดบัญชี)
+        const targetNumber = storeSettings?.promptpayNumber;
+        if (show && paymentMethod === "scan" && targetNumber) {
             try {
-                const targetNumber = storeSettings?.promptpayNumber || "0888888888"; // Fallback
                 const { generatePromptPayPayload } = require('@/lib/utils/payment-utils');
                 const text = generatePromptPayPayload(targetNumber, finalTotal);
 
@@ -275,7 +276,12 @@ export default function PaymentModal({
                                 </div>
                             </div>
                         )}
-                        {paymentMethod === "scan" && (
+                        {paymentMethod === "scan" && !storeSettings?.promptpayNumber && (
+                            <p className="py-4 text-center text-sm font-medium text-red-600">
+                                ยังไม่ได้ตั้งเลขพร้อมเพย์ของร้าน ให้แอดมินตั้งก่อน หรือรับเงินสด
+                            </p>
+                        )}
+                        {paymentMethod === "scan" && storeSettings?.promptpayNumber && (
                             <div className="flex flex-col items-center justify-center py-4">
                                 <div className="bg-white p-4 rounded-xl shadow-inner border border-slate-100 mb-3 flex items-center justify-center">
                                     <canvas id="qr-code-canvas" style={{ width: 'auto', height: 'auto', maxWidth: '100%', maxHeight: '180px' }}></canvas>

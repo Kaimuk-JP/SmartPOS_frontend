@@ -152,39 +152,3 @@ export async function createSale(data: any) {
     }
     return res.json();
 }
-
-export async function updateSale(id: number, data: any) {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
-
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const res = await fetch(`${BASE_URL}/sales/${id}`, {
-        method: 'PUT',
-        headers: headers,
-        credentials: 'include',
-        body: JSON.stringify(data),
-    });
-    if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || 'อัปเดตขายไม่สำเร็จ');
-    }
-    return res.json();
-}
-
-export async function deleteSale(id: number) {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
-    const headers: any = {};
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const res = await fetch(`${BASE_URL}/sales/${id}`, {
-        method: 'DELETE',
-        credentials: 'include',
-        headers
-    });
-    if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || 'ลบขายไม่สำเร็จ');
-    }
-    return res.json();
-}

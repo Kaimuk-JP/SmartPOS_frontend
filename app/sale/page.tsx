@@ -17,7 +17,7 @@ import CustomerSelectModal from "@/components/sale/CustomerSelectModal";
 import { Product } from "@/lib/types";
 import { useDebounce } from "@/hooks/useDebounce";
 import { getProducts } from "@/lib/api/products";
-import { getSales, createSale, updateSale } from "@/lib/api/sales";
+import { getSales, createSale } from "@/lib/api/sales";
 import { Category, getCategories } from "@/lib/api/categories";
 import { getHeldBills, createHeldBill, deleteHeldBill } from "@/lib/api/held-bills";
 import { getCart, updateCart, clearCart as clearRemoteCart } from "@/lib/api/cart";
