@@ -15,6 +15,7 @@ import CustomerSelectModal from "@/components/sale/CustomerSelectModal";
 
 // Types
 import { Product } from "@/lib/types";
+import { useDebounce } from "@/hooks/useDebounce";
 import { getProducts } from "@/lib/api/products";
 import { getSales, createSale, updateSale } from "@/lib/api/sales";
 import { Category, getCategories } from "@/lib/api/categories";
@@ -29,6 +30,8 @@ export default function SalePage() {
     const [activePromotions, setActivePromotions] = useState<any[]>([]);
     const [promotionProductsMap, setPromotionProductsMap] = useState<Record<number, number[]>>({});
     const [search, setSearch] = useState("");
+    const debouncedSearch = useDebounce(search, 300);
+    const [searchHits, setSearchHits] = useState<{ query: string; data: Product[] } | null>(null);
     const [activeCategory, setActiveCategory] = useState("ทั้งหมด");
     const [cart, setCart] = useState<any[]>([]);
     const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
@@ -53,6 +56,36 @@ export default function SalePage() {
     const handlePrint = useReactToPrint({
         contentRef: componentRef,
     });
+
+    // สร้างรายการในตะกร้าจากข้อมูลสินค้าปัจจุบัน (ราคาล่าสุด + โปรโมชันที่ใช้ได้ตอนนี้)
+    // ใช้ตอนเรียกตะกร้า/บิลพักคืน เพราะเซิร์ฟเวอร์คิดยอดจากราคาและโปรโมชันในฐานข้อมูล ถ้าหน้าจอใช้ค่าเก่า บิลจะถูกปฏิเสธ
+    const buildCartLine = (
+        productId: number,
+        qty: number,
+        fallback: { name?: string; price?: number; image?: string },
+        productList: Product[],
+        promos: any[],
+        promoMap: Record<number, number[]>,
+    ) => {
+        const product: any = productList.find((p) => p.id === productId);
+        const promo = promos
+            .filter((p) => promoMap[p.id]?.includes(productId))
+            .sort((a, b) => (b.discount_value || 0) - (a.discount_value || 0))[0];
+        return {
+            ...(product || {}),
+            id: productId,
+            name: product?.name ?? fallback.name ?? 'Unknown',
+            price: product?.price ?? fallback.price ?? 0,
+            image: product?.imageUrl ?? fallback.image,
+            qty,
+            promotion: promo ? {
+                id: promo.id,
+                title: promo.title,
+                discount_type: promo.discount_type,
+                discount_value: promo.discount_value
+            } : null
+        };
+    };
 
     // Fetch Initial Data
     useEffect(() => {
@@ -94,18 +127,21 @@ export default function SalePage() {
 
                     // Restore Cart
                     if (remoteCart && remoteCart.active_cart_items?.length > 0) {
-                        setCart(remoteCart.active_cart_items.map((item: any) => ({
-                            id: item.product_id,
-                            name: item.products?.name || 'Unknown',
-                            price: item.products?.price || 0,
-                            qty: item.quantity,
-                            image: item.products?.image_url
-                        })));
+                        setCart(remoteCart.active_cart_items.map((item: any) => buildCartLine(
+                            item.product_id,
+                            item.quantity,
+                            { name: item.products?.name, price: item.products?.price, image: item.products?.image_url },
+                            pData, promoData, map
+                        )));
                         setSelectedCustomer(remoteCart.customer_id ? { id: remoteCart.customer_id } : null);
                     } else {
                         const savedCart = localStorage.getItem('pos_cart');
                         const savedCustomer = localStorage.getItem('pos_customer');
-                        if (savedCart) setCart(JSON.parse(savedCart));
+                        if (savedCart) {
+                            setCart(JSON.parse(savedCart).map((item: any) => buildCartLine(
+                                item.id, item.qty, item, pData, promoData, map
+                            )));
+                        }
                         if (savedCustomer) setSelectedCustomer(JSON.parse(savedCustomer));
                     }
                 } catch (e) {
@@ -136,16 +172,30 @@ export default function SalePage() {
         setBillToPrint(bill);
     };
 
+    // ร้านมีสินค้าเกิน 1000 ชิ้นที่โหลดไว้ตอนเปิดหน้า เวลาค้นหาจึงถามจาก server ด้วย ไม่งั้นสินค้าที่เหลือหาไม่เจอ
+    // shortcut: เลือกหมวดโดยไม่พิมพ์ค้นหาจะเห็นแค่ 1000 ชิ้นแรก ถ้าร้านใช้หมวดเลือกสินค้าเป็นหลักให้ส่ง categoryId ไป server ด้วย
+    useEffect(() => {
+        if (!debouncedSearch) return;
+        getProducts({ search: debouncedSearch, limit: 100 })
+            .then((res) => setSearchHits({ query: debouncedSearch, data: res.data || [] }))
+            .catch(() => { /* ค้นใน server ไม่ได้ก็ยังใช้รายการที่โหลดไว้ */ });
+    }, [debouncedSearch]);
+    // ใช้ผลจาก server เฉพาะเมื่อตรงกับคำที่ค้นอยู่ ผลเก่าที่มาช้าจึงไม่ทับ
+    const searchResults = search && searchHits?.query === debouncedSearch ? searchHits.data : null;
+
     // Derived State
     const filteredProducts = useMemo(() => {
-        return products.filter((p) => {
+        // รวมผลจาก server (เจอสินค้าที่ไม่ได้โหลดไว้) กับรายการที่โหลดไว้ (ผลจาก server จำกัด 100 ตัว คำค้นสั้นๆ จึงไม่หายไป)
+        const hitIds = new Set(searchResults?.map((p) => p.id));
+        const pool = searchResults ? [...searchResults, ...products.filter((p) => !hitIds.has(p.id))] : products;
+        return pool.filter((p) => {
             const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || (p.barcode && p.barcode.includes(search));
             const matchesCategory =
                 activeCategory === "ทั้งหมด" ||
                 (typeof p.category === "object" ? p.category?.name : p.category) === activeCategory;
             return matchesSearch && matchesCategory;
         });
-    }, [search, activeCategory, products]);
+    }, [search, activeCategory, products, searchResults]);
 
     // Helper: Find best promotion for a product
     const getBestPromotionForProduct = (productId: number) => {
@@ -390,9 +440,10 @@ export default function SalePage() {
             localStorage.removeItem('pos_customer');
             await clearRemoteCart();
 
-        } catch (error) {
+        } catch (error: any) {
             console.error("Payment failed:", error);
-            toast.error("บันทึกการขายล้มเหลว");
+            // เซิร์ฟเวอร์บอกเหตุผล เช่น ยอดไม่ตรงกับราคาในระบบ แต้มไม่พอ คูปองใช้ไม่ได้
+            toast.error(error?.message ? `บันทึกการขายล้มเหลว: ${error.message}` : "บันทึกการขายล้มเหลว");
         }
     };
 
@@ -438,12 +489,12 @@ export default function SalePage() {
 
     const handleRestoreBill = async (bill: any) => {
         // Load item data from bill
-        setCart(bill.held_bill_items.map((item: any) => ({
-            id: item.product_id,
-            name: item.product_name,
-            price: item.price,
-            qty: item.quantity
-        })));
+        setCart(bill.held_bill_items.map((item: any) => buildCartLine(
+            item.product_id,
+            item.quantity,
+            { name: item.product_name, price: item.price },
+            products, activePromotions, promotionProductsMap
+        )));
         setSelectedCustomer(bill.customer_id ? { id: bill.customer_id } : null);
 
         // Remove from held bills

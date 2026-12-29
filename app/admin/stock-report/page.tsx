@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { getProducts } from "@/lib/api/products";
-import { getSales } from "@/lib/api/sales";
+import { getAllProducts } from "@/lib/api/products";
+import { getAllSales } from "@/lib/api/sales";
+import toast from "react-hot-toast";
 import {
     StockReportHeader,
     StockReportFilter,
@@ -29,12 +30,12 @@ export default function AdminStockReportPage() {
     const fetchStockData = async () => {
         try {
             const [productsRes, salesRes] = await Promise.all([
-                getProducts({ limit: 1000 }),
-                getSales({ status: "completed", limit: 1000 })
+                getAllProducts(),
+                getAllSales({ status: "completed" })
             ]);
 
-            const products = productsRes?.data || productsRes || [];
-            const sales = salesRes.data || [];
+            const products = productsRes;
+            const sales = salesRes;
 
             // Calculate Stock Out per product
             const stockOutMap = new Map<number, number>();
@@ -76,6 +77,7 @@ export default function AdminStockReportPage() {
 
         } catch (error) {
             console.error("Failed to fetch stock data", error);
+            toast.error("โหลดข้อมูลรายงานสต็อกไม่ครบ ลองเปิดหน้าใหม่");
         }
     };
 
@@ -116,7 +118,7 @@ export default function AdminStockReportPage() {
 
         try {
             // Fetch sales to find details for this product
-            const { data: sales } = await getSales({ status: "completed", limit: 1000 });
+            const sales = await getAllSales({ status: "completed" });
             const details: StockDetail[] = [];
 
             sales.forEach((sale: any) => {
@@ -139,6 +141,7 @@ export default function AdminStockReportPage() {
 
         } catch (error) {
             console.error("Failed to fetch details", error);
+            toast.error("โหลดรายละเอียดไม่ครบ ลองใหม่อีกครั้ง");
             setStockDetails([]);
         }
         setShowModal(true);

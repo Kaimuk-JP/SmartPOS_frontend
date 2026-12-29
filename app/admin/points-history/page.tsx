@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { getCustomers } from "@/lib/api/customers";
-import { getSales } from "@/lib/api/sales";
+import { getAllSales } from "@/lib/api/sales";
+import toast from "react-hot-toast";
 import {
     PointsHeader,
     PointsFilter,
@@ -20,11 +21,11 @@ export default function AdminPointsHistoryPage() {
         const fetchHistory = async () => {
             try {
                 const [salesRes, customersRes] = await Promise.all([
-                    getSales({ status: "completed", limit: 1000 }),
+                    getAllSales({ status: "completed" }),
                     getCustomers({ limit: 1000 })
                 ]);
 
-                const sales = salesRes.data || [];
+                const sales = salesRes;
                 const customers = customersRes.data || [];
                 const customerMap = new Map(customers.map((c: any) => [c.id, c]));
 
@@ -33,7 +34,7 @@ export default function AdminPointsHistoryPage() {
                     .filter((s: any) => s.customerId) // Only sales with members earn points
                     .map((s: any) => {
                         const customer = customerMap.get(s.customerId) || { name: 'Unknown', phone: '-' };
-                        const earned = Math.floor(Number(s.total) / 10);
+                        const earned = Math.floor(Number(s.total) / 100); // กฎร้าน: 100 บาท = 1 แต้ม
 
                         return {
                             id: s.id,
@@ -55,6 +56,7 @@ export default function AdminPointsHistoryPage() {
 
             } catch (error) {
                 console.error("Failed to fetch point history:", error);
+                toast.error("โหลดประวัติแต้มไม่ครบ ลองเปิดหน้าใหม่");
             }
         };
 

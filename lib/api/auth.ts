@@ -59,9 +59,12 @@ export async function logout() {
 }
 
 export async function register(username: string, pass: string, shopName?: string) {
+    // backend ให้สร้างร้านใหม่ได้เฉพาะ admin ที่ล็อกอินอยู่
+    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
     const res = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ username, password: pass, shopName }),
     });
 

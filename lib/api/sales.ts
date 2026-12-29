@@ -3,7 +3,7 @@ import { memberHeaders } from './customers';
 const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://smartpos-backend-7ee9.onrender.com/api';
 const BASE_URL = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
 
-export async function getSales(params?: {
+type SalesParams = {
     status?: string;
     search?: string;
     startDate?: string;
@@ -11,14 +11,18 @@ export async function getSales(params?: {
     page?: number;
     limit?: number;
     customerId?: number;
-}): Promise<{ data: any[], total: number, limit: number, offset: number, nextPage: number | null }> {
+};
+type SalesPage = { data: any[], total: number, limit: number, offset: number, nextPage: number | null };
+
+function requestSales(params?: SalesParams): Promise<Response> {
     const queryParams = new URLSearchParams();
     if (params?.status) queryParams.append('status', params.status);
     if (params?.search) queryParams.append('search', params.search);
     if (params?.startDate) queryParams.append('startDate', params.startDate);
     if (params?.endDate) queryParams.append('endDate', params.endDate);
-    if (params?.page) queryParams.append('page', params.page.toString());
     if (params?.limit) queryParams.append('limit', params.limit.toString());
+    // backend แบ่งหน้าด้วย offset เท่านั้น (page ถูกตัดทิ้ง) เดิมทุกหน้าจึงได้หน้าแรก
+    if (params?.page && params.page > 1) queryParams.append('offset', ((params.page - 1) * (params.limit || 20)).toString());
     if (params?.customerId) queryParams.append('customerId', params.customerId.toString());
 
     const queryString = queryParams.toString();
@@ -28,12 +32,31 @@ export async function getSales(params?: {
     const headers: any = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await fetch(url, {
+    return fetch(url, {
         credentials: 'include',
         headers
     });
+}
+
+export async function getSales(params?: SalesParams): Promise<SalesPage> {
+    const res = await requestSales(params);
     if (!res.ok) return { data: [], total: 0, limit: 10, offset: 0, nextPage: null };
     return res.json();
+}
+
+// ดึงบิลทุกใบที่ตรงเงื่อนไข ทีละ 1000 ใบ (backend ให้มากสุดครั้งละ 1000)
+// shortcut: โหลดทุกบิลมาคิดในเบราว์เซอร์ ถ้าบิลถึงหลายหมื่นใบให้ย้ายไปคิดผลรวมใน SQL
+// ถ้าหน้าไหนโหลดไม่ได้ให้ throw ไม่งั้นรายงานจะออกมาไม่ครบโดยไม่มีใครรู้
+type SaleRow = SalesPage['data'][number];
+export async function getAllSales(params?: { status?: string }): Promise<SaleRow[]> {
+    const all: SaleRow[] = [];
+    for (let page = 1; ; page++) {
+        const r = await requestSales({ ...params, page, limit: 1000 });
+        if (!r.ok) throw new Error(`โหลดบิลไม่ครบ (หน้า ${page})`);
+        const res: SalesPage = await r.json();
+        all.push(...res.data);
+        if (res.nextPage === null || res.data.length === 0) return all;
+    }
 }
 
 export async function getSalesByCustomer(customerId: number): Promise<{ data: any[], total: number }> {
