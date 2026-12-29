@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { getCustomers } from "@/lib/api/customers";
 import { getAllSales } from "@/lib/api/sales";
+import toast from "react-hot-toast";
 import {
     PointsHeader,
     PointsFilter,
@@ -55,6 +56,7 @@ export default function AdminPointsHistoryPage() {
 
             } catch (error) {
                 console.error("Failed to fetch point history:", error);
+                toast.error("โหลดประวัติแต้มไม่ครบ ลองเปิดหน้าใหม่");
             }
         };
 

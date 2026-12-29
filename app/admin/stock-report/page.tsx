@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { getAllProducts } from "@/lib/api/products";
 import { getAllSales } from "@/lib/api/sales";
+import toast from "react-hot-toast";
 import {
     StockReportHeader,
     StockReportFilter,
@@ -76,6 +77,7 @@ export default function AdminStockReportPage() {
 
         } catch (error) {
             console.error("Failed to fetch stock data", error);
+            toast.error("โหลดข้อมูลรายงานสต็อกไม่ครบ ลองเปิดหน้าใหม่");
         }
     };
 
@@ -139,6 +141,7 @@ export default function AdminStockReportPage() {
 
         } catch (error) {
             console.error("Failed to fetch details", error);
+            toast.error("โหลดรายละเอียดไม่ครบ ลองใหม่อีกครั้ง");
             setStockDetails([]);
         }
         setShowModal(true);
